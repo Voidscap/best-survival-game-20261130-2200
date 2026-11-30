@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Embervale — Survive the Hollow Night</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10160e;
+    font-family: "Trebuchet MS", "Segoe UI", Verdana, sans-serif; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  .panel { position: fixed; z-index: 5; color: #f3e9c8; text-shadow: 0 1px 2px rgba(0,0,0,.8);
+    background: rgba(20, 26, 14, 0.72); border: 2px solid #6b5a2e; border-radius: 10px;
+    padding: 10px 12px; box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+  #hud-left { top: 12px; left: 12px; width: 250px; }
+  #day-line { font-size: 17px; font-weight: bold; letter-spacing: .5px; color: #ffd97a; }
+  #dial { position: relative; height: 8px; margin: 8px 0 4px; background: #2c3a22; border-radius: 4px;
+    border: 1px solid #6b5a2e; }
+  #dial-dot { position: absolute; top: -5px; left: 0; width: 16px; height: 16px; border-radius: 50%;
+    background: #ffd94a; box-shadow: 0 0 8px #ffd94a; font-size: 11px; line-height: 16px; text-align: center; }
+  #dial-labels { display: flex; justify-content: space-between; font-size: 10px; color: #c9bd93; }
+  .bar-row { display: flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 12px; }
+  .bar-row .ico { width: 18px; text-align: center; font-size: 14px; }
+  .bar { flex: 1; height: 12px; background: #26301c; border: 1px solid #6b5a2e; border-radius: 6px; overflow: hidden; }
+  .bar > div { height: 100%; border-radius: 5px; }
+  #health-fill { background: linear-gradient(#ff7a6b, #d63c2a); }
+  #hunger-fill { background: linear-gradient(#ffc46b, #e08a1e); }
+  #warmth-fill { background: linear-gradient(#7ac7ff, #2a7fd6); }
+  .bar-num { width: 30px; text-align: right; font-size: 12px; }
+  #objective { margin-top: 9px; font-size: 12px; color: #d8cfa5; line-height: 1.35; }
+  #hud-right { top: 12px; right: 12px; display: flex; gap: 8px; padding: 6px; }
+  .btn { cursor: pointer; background: #3a4a26; color: #f3e9c8; border: 2px solid #6b5a2e;
+    border-radius: 8px; font-size: 15px; padding: 5px 10px; font-family: inherit; }
+  .btn:hover { background: #4c5e33; }
+  #hotbar { position: fixed; z-index: 5; left: 50%; bottom: 14px; transform: translateX(-50%);
+    display: flex; gap: 8px; }
+  .slot { width: 74px; padding: 6px 4px 5px; text-align: center; color: #f3e9c8;
+    background: rgba(20, 26, 14, 0.78); border: 2px solid #6b5a2e; border-radius: 10px;
+    font-size: 11px; line-height: 1.25; cursor: pointer; user-select: none; }
+  .slot.sel { border-color: #ffd97a; background: rgba(84, 66, 20, 0.85); box-shadow: 0 0 10px rgba(255, 217, 122, .55); }
+  .slot .sym { font-size: 20px; display: block; }
+  .slot .key { color: #ffd97a; font-weight: bold; }
+  .slot .cnt { color: #c9bd93; }
+  .slot.cant { opacity: 0.55; }
+  #toasts { position: fixed; z-index: 6; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+  .toast { background: rgba(20, 26, 14, 0.85); color: #ffe9a8; border: 1px solid #8a743a;
+    border-radius: 8px; padding: 6px 14px; font-size: 14px; text-shadow: 0 1px 2px #000; }
+  .toast.warn { color: #ffb3a3; border-color: #a04a3a; }
+  #gather { position: fixed; z-index: 6; left: 50%; top: 58%; transform: translateX(-50%);
+    width: 150px; height: 12px; background: rgba(20,26,14,.8); border: 1px solid #8a743a;
+    border-radius: 6px; overflow: hidden; display: none; }
+  #gather > div { height: 100%; background: #9fd06b; width: 0%; }
+  #gather-label { position: fixed; z-index: 6; left: 50%; top: calc(58% + 16px); transform: translateX(-50%);
+    color: #e8f0c8; font-size: 13px; text-shadow: 0 1px 2px #000; display: none; }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
+    background: rgba(8, 12, 6, 0.62); }
+  .overlay.hidden, .hidden { display: none !important; }
+  .card { width: 560px; max-width: 92vw; text-align: center; color: #f3e9c8;
+    background: rgba(22, 30, 15, 0.94); border: 3px solid #8a743a; border-radius: 16px;
+    padding: 28px 30px; box-shadow: 0 8px 40px rgba(0,0,0,.7); }
+  .card h1 { margin: 0 0 4px; font-size: 44px; color: #ffb347; letter-spacing: 2px;
+    text-shadow: 0 0 18px rgba(255, 140, 40, .6), 0 2px 0 #000; }
+  .card h2 { margin: 0 0 10px; font-size: 26px; color: #ffd97a; }
+  .card .sub { font-size: 15px; color: #d8cfa5; font-style: italic; margin-bottom: 14px; }
+  .card .rules { text-align: left; font-size: 14px; line-height: 1.65; margin: 0 auto 16px; max-width: 470px; }
+  .card .rules b { color: #ffd97a; }
+  .bigbtn { cursor: pointer; font-size: 19px; font-weight: bold; color: #241a05;
+    background: linear-gradient(#ffd97a, #f0a832); border: 2px solid #8a6a1e; border-radius: 10px;
+    padding: 11px 30px; font-family: inherit; }
+  .bigbtn:hover { filter: brightness(1.08); }
+  .stats { font-size: 16px; line-height: 1.8; margin-bottom: 16px; }
+  .stats b { color: #ffd97a; }
+  #help-card .rules { font-size: 13.5px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Embervale: a top-down survival game. Gather by day, build a campfire, survive the wolves at night."></canvas>
+
+<div id="hud-left" class="panel">
+  <div id="day-line">DAY 1 · MORNING</div>
+  <div id="dial"><div id="dial-dot">☀</div></div>
+  <div id="dial-labels"><span>dawn</span><span>noon</span><span>dusk</span><span>night</span></div>
+  <div class="bar-row"><span class="ico">♥</span><div class="bar"><div id="health-fill" style="width:100%"></div></div><span class="bar-num" id="health-num">100</span></div>
+  <div class="bar-row"><span class="ico">🍖</span><div class="bar"><div id="hunger-fill" style="width:100%"></div></div><span class="bar-num" id="hunger-num">100</span></div>
+  <div class="bar-row"><span class="ico">🔥</span><div class="bar"><div id="warmth-fill" style="width:100%"></div></div><span class="bar-num" id="warmth-num">100</span></div>
+  <div id="objective">Survive 5 nights in the vale. Gather by day — the wolves come out after dark.</div>
+</div>
+
+<div id="hud-right" class="panel">
+  <button class="btn" id="btn-sound" title="Mute / unmute (M)">🔊 Sound</button>
+  <button class="btn" id="btn-help" title="How to play (H)">? Help</button>
+  <button class="btn" id="btn-pause" title="Pause (P)">⏸ Pause</button>
+</div>
+
+<div id="hotbar"></div>
+<div id="toasts"></div>
+<div id="gather"><div id="gather-fill"></div></div>
+<div id="gather-label"></div>
+
+<div id="title-screen" class="overlay">
+  <div class="card">
+    <h1>EMBERVALE</h1>
+    <div class="sub">Survive the Hollow Night — a five-night survival game</div>
+    <div class="rules">
+      🌲 <b>Gather by day:</b> walk to a tree, rock or berry bush and hold <b>E</b> (or click it).<br>
+      🪓 <b>Fight:</b> <b>Space</b> or click swings your axe. Wolves hunt after dark.<br>
+      🔥 <b>Build:</b> press <b>4</b> for a campfire (5 wood + 3 stone) — its light warms you and keeps wolves back. Press <b>2</b> for a torch, <b>5</b> for a wall.<br>
+      🍓 <b>Eat:</b> press <b>3</b> to eat berries or wolf meat before hunger empties.<br>
+      🌙 <b>Survive 5 nights.</b> Cold and hunger hurt as surely as teeth do.
+    </div>
+    <button class="bigbtn" id="btn-start">▶ &nbsp;Enter the Vale</button>
+    <div style="margin-top:12px;font-size:12px;color:#b8ac82">WASD / arrows to move · mouse to aim · P pause · M mute</div>
+  </div>
+</div>
+
+<div id="pause-screen" class="overlay hidden">
+  <div class="card">
+    <h2>Paused</h2>
+    <div class="sub">The vale waits. The wolves do not, once you return.</div>
+    <button class="bigbtn" id="btn-resume">Resume</button>
+  </div>
+</div>
+
+<div id="end-screen" class="overlay hidden">
+  <div class="card">
+    <h2 id="end-title">The night takes you…</h2>
+    <div class="sub" id="end-sub">The vale keeps your lantern now.</div>
+    <div class="stats" id="end-stats"></div>
+    <button class="bigbtn" id="btn-again">↻ &nbsp;Try Again</button>
+  </div>
+</div>
+
+<div id="help-screen" class="overlay hidden">
+  <div class="card" id="help-card">
+    <h2>How to play</h2>
+    <div class="rules">
+      <b>Move</b> — WASD or arrow keys. <b>Aim</b> with the mouse; the camera leans toward danger.<br>
+      <b>Gather</b> — stand near a tree, rock or berry bush and hold <b>E</b>, or click it.<br>
+      <b>Attack</b> — <b>Space</b> or click swings the axe (slot 1). Three hits drop a wolf.<br>
+      <b>Hotbar</b> — <b>1</b> Axe · <b>2</b> Torch (2 wood) · <b>3</b> Eat food · <b>4</b> Campfire (5 wood + 3 stone) · <b>5</b> Wall (4 wood). Click or Space uses the selected slot.<br>
+      <b>Night</b> — wolves spawn at dusk. Stay in campfire light to stay warm and keep them circling. Out in the dark, warmth falls and then health.<br>
+      <b>Hunger</b> — berries restore 22, wolf meat 26. Empty hunger drains health.<br>
+      <b>Win</b> — greet the dawn of day 6. <b>P</b> pauses, <b>M</b> mutes.
+    </div>
+    <button class="bigbtn" id="btn-close-help">Close</button>
+  </div>
+</div>
+
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
